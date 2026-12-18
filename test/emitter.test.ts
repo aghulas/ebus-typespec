@@ -416,6 +416,21 @@ describe("emitting models", () => {
       "r,Main,,Foo,,,,0001,,b0,,BI0,,,,b1,,BI1,,,,b2,,BI2,,,,b3,,BI3,,,,b4,,BI4,,,,b5,,BI5,,,,b6,,BI6,,,,b7,,BI7,,,,n,,BI0:7,,,"
     );
   });
+  it("works with bit ranges in one byte", async () => {
+    const files = await emit(`
+      using Ebus.Num;
+      @id(0,1)
+      model Foo {
+        lo: BI0_4,
+        hi: BI4_2,
+        n: BI0_6,
+      }
+    `);
+    const file = files["main.csv"];
+    assert.strictEqual(stripHeader(file),
+      "r,Main,,Foo,,,,0001,,lo,,BI0:4,,,,hi,,BI4:2,,,,n,,BI0:6,,,"
+    );
+  });
   it("works with var length str", async () => {
     const files = await emit(`
       using Ebus.Str;
