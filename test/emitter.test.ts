@@ -421,6 +421,7 @@ describe("emitting models", () => {
       using Ebus.Num;
       @id(0,1)
       model Foo {
+        lo3: BI0_3,
         lo: BI0_4,
         hi: BI4_2,
         n: BI0_6,
@@ -428,7 +429,7 @@ describe("emitting models", () => {
     `);
     const file = files["main.csv"];
     assert.strictEqual(stripHeader(file),
-      "r,Main,,Foo,,,,0001,,lo,,BI0:4,,,,hi,,BI4:2,,,,n,,BI0:6,,,"
+      "r,Main,,Foo,,,,0001,,lo3,,BI0:3,,,,lo,,BI0:4,,,,hi,,BI4:2,,,,n,,BI0:6,,,"
     );
   });
   it("works with var length str", async () => {

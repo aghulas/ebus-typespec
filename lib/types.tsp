@@ -61,6 +61,9 @@ namespace Num {
   /** bit 7. */
   @encode("uint8")
   scalar BI7 extends boolean;
+  /** 3 bits starting from bit 0. */
+  @Internal.maxBits(3)
+  scalar BI0_3 extends uint8;
   /** 4 bits starting from bit 0. */
   @Internal.maxBits(4)
   scalar BI0_4 extends uint8;
