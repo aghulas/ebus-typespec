@@ -689,6 +689,41 @@ describe("emitting models", () => {
       "[bar_disc=1]r,Main,,Foo,,,,0001,,"
     );
   });
+  it("works with own condition on a mixed-case field", async () => {
+    const files = await emit(`
+      @id(0,2)
+      model Bar {MixedCase: Num.UCH}
+      @id(0,1)
+      @condition(Bar.MixedCase, "1")
+      model Foo {}
+    `);
+    const file = files["main.csv"];
+    assert.strictEqual(stripHeader(file),
+      "*[bar_mixedcase],,,bar,,mixedcase\n"+
+      "r,Main,,Bar,,,,0002,,mixedcase,,UCH,,,\n"+
+      "[bar_mixedcase=1]r,Main,,Foo,,,,0001,,"
+    );
+  });
+  it("names the circuit of the file in an own condition", async () => {
+    const files = await emit(``, undefined, {extraSpecFiles: [
+      {name: '08.xxx.mc.4.tsp', code: `
+        import "ebus"; using Ebus; using Ebus.Num;
+        namespace Xxx;
+        namespace Mc {
+          @id(0,2)
+          model Bar {Disc: Num.UCH}
+          @id(0,1)
+          @condition(Bar.Disc, "1")
+          model Foo {}
+        }
+      `},
+    ]});
+    assert.strictEqual(stripHeader(files["08.xxx.mc.4.csv"]),
+      "*[bar_disc],mc.4,,bar,,disc\n"+
+      "r,,,Bar,,,,0002,,disc,,UCH,,,\n"+
+      "[bar_disc=1]r,,,Foo,,,,0001,,"
+    );
+  });
   it("works with external scan condition", async () => {
     const files = await emit(`
       @id(0,1)

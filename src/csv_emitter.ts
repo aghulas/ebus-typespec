@@ -29,6 +29,19 @@ const normName: Record<'circuit'|'message'|'field', (s?: string) => string|undef
   field: (s) => s ? s.toLowerCase() : s,
 }
 
+/**
+ * The circuit ebusd takes from a file name `ZZ.IDENT[.CIRCUIT][.N][.HWxxxx][.SWxxxx]`, N being a single digit.
+ * @param parts the parts of the file name behind `ZZ`.
+ */
+const circuitOfFile = (parts: string[]): string => {
+  const [ident, ...rest] = parts.filter(p => !p.match(/^(SW|HW)[0-9]{4}$/));
+  if (!ident || ident.length > 5) {
+    return '';
+  }
+  const circuit = rest.length && !rest[0].match(/^[0-9]$/) ? rest.shift()! : ident;
+  return circuit + (rest[0]?.match(/^[0-9]$/) ? '.'+rest[0] : '');
+};
+
 export class EbusdEmitter extends CodeTypeEmitter<EbusdEmitterOptions> {
   #idDuplicateTracker = new DuplicateTracker<string, DiagnosticTarget>();
   #sourceFileByPath = new Map<string, SourceFile<any>>();
@@ -57,7 +70,7 @@ export class EbusdEmitter extends CodeTypeEmitter<EbusdEmitterOptions> {
     };
   }
 
-  mapConditions(idModel: Type|undefined, sf: SourceFile<object>, program: Program, circuit: string, model: Model|UnionVariant, fallbackNs?: Namespace, prefix?: string): string {
+  mapConditions(idModel: Type|undefined, sf: SourceFile<object>, program: Program, circuit: string, model: Model|UnionVariant, fallbackNs?: Namespace, prefix?: string, fileCircuitName?: string): string {
     const conds: [ModelProperty|Model, number|undefined, ...string[]][] = getConditions(program, model)||(fallbackNs&&getConditions(program, fallbackNs));
     // const ns = target.kind==='UnionVariant' ? target.type.kind==='Namespace' ? target.type.namespace : undefined : target.namespace;
     // let ownZz = ns ? getZz(context.program, ns) : undefined;
@@ -80,8 +93,13 @@ export class EbusdEmitter extends CodeTypeEmitter<EbusdEmitterOptions> {
         if (modelCirc && modelCirc!==circuit) {
           circuitName = modelCirc;
           condName = modelCirc+'_'+condName;
+        } else if (fileCircuitName) {
+          // ebusd does not apply the circuit of the file name to a condition: without it, the condition
+          // tests the message of that name in the first circuit having one
+          circuitName = fileCircuitName;
         }
         modelName = (modelName||'').toLowerCase();
+        propName = propName.toLowerCase(); // as the field is emitted: ebusd compares case-sensitive
       }
       // general: type,circuit,level,name,comment,qq,zz,pbsb,id
       // for condition: type=name,circuit,,name=messagename,[comment],qq=[fieldname],[ZZ],pbsb=values
@@ -174,6 +192,7 @@ export class EbusdEmitter extends CodeTypeEmitter<EbusdEmitterOptions> {
       name = prefix+name;
     }
     const circuit = nearestCircuit||'';
+    let fileCircuitName = '';
     if (nearestCircuit) {
       nearestCircuit = nearestCircuit.split('.')[0]; // strip off further other suffixes
       const nearestCircuitLower = nearestCircuit.toLowerCase();
@@ -181,12 +200,13 @@ export class EbusdEmitter extends CodeTypeEmitter<EbusdEmitterOptions> {
       if (parts.length>1 && parts[0].match(/^[0-9a-fA-F]{2,2}$/)) {
         parts.splice(0, 1); // remove zz part
         if (parts[0] === nearestCircuitLower) {
+          fileCircuitName = circuitOfFile(parts);
           nearestCircuit = '';
         }
       }
     }
     const [idModel] = program.resolveTypeReference('Ebus.Id.Id');
-    const conds = (context.conds||'')+this.mapConditions(idModel, sf, program, circuit, model, model.namespace, prefix);
+    const conds = (context.conds||'')+this.mapConditions(idModel, sf, program, circuit, model, model.namespace, prefix, fileCircuitName);
     for (const inheritFrom of (getInherit(program, model)||nearestInherit)??[undefined]) {
       let write = getWrite(program, model) ?? getWrite(program, inheritFrom);
       if (write) {
