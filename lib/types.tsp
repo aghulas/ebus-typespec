@@ -76,6 +76,9 @@ namespace Num {
   /** 4 bits starting from bit 4. */
   @Internal.maxBits(4)
   scalar BI4_4 extends uint8;
+  /** 2 bits starting from bit 6. */
+  @Internal.maxBits(2)
+  scalar BI6_2 extends uint8;
   /** 6 bits starting from bit 0. */
   @Internal.maxBits(6)
   scalar BI0_6 extends uint8;
