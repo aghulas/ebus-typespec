@@ -424,12 +424,14 @@ describe("emitting models", () => {
         lo3: BI0_3,
         lo: BI0_4,
         hi: BI4_2,
+        lo5: BI0_5,
+        hi4: BI4_4,
         n: BI0_6,
       }
     `);
     const file = files["main.csv"];
     assert.strictEqual(stripHeader(file),
-      "r,Main,,Foo,,,,0001,,lo3,,BI0:3,,,,lo,,BI0:4,,,,hi,,BI4:2,,,,n,,BI0:6,,,"
+      "r,Main,,Foo,,,,0001,,lo3,,BI0:3,,,,lo,,BI0:4,,,,hi,,BI4:2,,,,lo5,,BI0:5,,,,hi4,,BI4:4,,,,n,,BI0:6,,,"
     );
   });
   it("works with var length str", async () => {
